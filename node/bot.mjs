@@ -155,7 +155,13 @@ async function placeOrder(state, cfg, symbol, side, notional, price) {
     time_in_force: 'gtc',
   };
   if (side === 'buy') body.notional = chunk.toFixed(2);
-  else body.qty = (chunk / price).toFixed(6);
+  else {
+    // Venue qty increments differ per coin (HYPE trades in 0.01 steps); floor to the step.
+    const coin = symbol.split('-')[0];
+    const decimals = { BTC: 5, ETH: 4, SOL: 2, HYPE: 2, ZEC: 3, XRP: 1, DOGE: 0 }[coin] ?? 2;
+    const scale = 10 ** decimals;
+    body.qty = (Math.floor((chunk / price) * scale) / scale).toFixed(decimals);
+  }
   if (cfg.dry) {
     log(`DRY ${side} ${symbol} $${chunk.toFixed(0)} id=${id}`);
     return true;
